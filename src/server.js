@@ -1,3 +1,5 @@
+import path from 'path';
+import { fileURLToPath } from 'url';
 import {dbConnection} from "./config/database.js";
 import dotenv from 'dotenv';
 import express from 'express';
@@ -6,7 +8,12 @@ import bookRouter from "./routes/book.routes.js";
 import authorRoutes from "./routes/author.routes.js";
 import publisherRoutes from "./routes/publisher.routes.js";
 
-dotenv.config();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+dotenv.config({
+    path: path.resolve(__dirname, '../../.env') // под твою структуру
+});
 const app = express();
 app.use(express.json());
 app.use(bookRouter);

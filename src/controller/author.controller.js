@@ -1,51 +1,35 @@
-import {Author, Book} from "../model/index.js";
 import {sequelize} from "../config/database.js";
+import authorService from "../services/author.service.js";
 
-export const findBookAuthors = async (req, res) => {
-    const book = await Book.findByPk(req.params.isbn);
-    if (!book) {
-        return res.status(404).json({error: `Book with ISBN ${req.params.isbn} not found`});
+class AuthorController {
+    async findBookAuthors(req, res) {
+        try {
+            const authors = await authorService.findBookAuthors(req.params.isbn);
+            return res.status(200).json(authors);
+        } catch(e) {
+            return res.status(e.status || 500).send({
+                error: e.message,
+                message: e.status === 404 ? 'Authors not found' : 'Failed to find authors'
+            });
+        }
     }
-    const authors = await book.getAuthors(
-        {
-            joinTableAttributes: [],
-            attributes: {
-                include: ['name', [sequelize.col('birth_date'), 'birthDate']],
-                exclude: ['birth_date']
-            }
-        }
-    );
-    return res.status(200).json(authors);
-}
 
-export const removeAuthor = async (req, res) => {
-    const t = await sequelize.transaction();
-    try {
-        const author = await Author.findByPk(req.params.name, {
-            transaction: t,
-            joinTableAttributes: [],
-            attributes: {
-                include: ['name', [sequelize.col('birth_date'), 'birthDate']],
-                exclude: ['birth_date']
-            }
-        });
-        if (!author) {
+    async removeAuthor(req, res) {
+        const t = await sequelize.transaction();
+        try {
+            const author = await authorService.removeAuthor(req.params.name, t);
+            await t.commit();
+            return res.json(author);
+        } catch (e) {
             await t.rollback();
-            return res.status(404).json({error: `Author with name ${req.params.name} not found`});
+            console.log(`Error removing author:`, e);
+            return res.status(e.status || 500).send({
+                error: e.message,
+                message: e.status === 404 ? 'Author not found' : e.status === 400 ? 'Author has associated books' : 'Failed to remove author'
+            });
         }
-        if ((await author.getBooks({transaction: t})).length > 0) {
-            await t.rollback();
-            return res.status(400).json({error: `Author ${req.params.name} has books associated with them`});
-        }
-        await author.destroy({transaction: t});
-        await t.commit();
-        return res.json(author);
-    } catch (e) {
-        await t.rollback();
-        console.log(`Error removing author:`, e);
-        return res.status(500).send({
-            error: e.message,
-            message: 'Failed to remove author'
-        });
+
     }
 }
+
+export default new AuthorController();

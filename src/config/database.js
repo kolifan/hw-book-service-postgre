@@ -1,9 +1,16 @@
 import dotenv from 'dotenv';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import {Sequelize} from "sequelize";
 
-dotenv.config();
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
-// Create a new Sequelize instance
+dotenv.config({
+    path: path.resolve(__dirname, '../../.env') // под твою структуру
+});
+
+const isSsl = process.env.DB_SSL === 'true';
 
 const sequelize = new Sequelize(
     process.env.DB_NAME || 'test',
@@ -11,12 +18,20 @@ const sequelize = new Sequelize(
     process.env.DB_PASSWORD || '',
     {
         host: process.env.DB_HOST || 'localhost',
-        port: process.env.DB_PORT || 3306,
-        dialect: process.env.DB_DIALECT || 'mysql',
+        port: Number(process.env.DB_PORT) || 3306,
+        dialect: process.env.DB_DIALECT || 'postgres',
         logging: process.env.NODE_ENV === 'development' ? console.log : false,
         define: {
             timestamps: false,
-        }
+        },
+        dialectOptions: isSsl
+            ? {
+                ssl: {
+                    require: true,
+                    rejectUnauthorized: false
+                }
+            }
+            : {}
     }
 );
 

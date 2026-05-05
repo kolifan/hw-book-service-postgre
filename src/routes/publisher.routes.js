@@ -1,9 +1,8 @@
 import express from "express";
-import {findPublishersByAuthor} from "../controller/publisher.controller.js";
+import publisherController from "../controller/publisher.controller.js";
 
 const router = express.Router();
 
-router.get('/publishers/author/:name', findPublishersByAuthor);
-
+router.get('/publishers/author/:name', publisherController.findPublishersByAuthor);
 
 export default router;

@@ -1,20 +1,17 @@
-import {Author, Book} from "../model/index.js";
+import publisherService from "../services/publisher.service.js";
 
-export const findPublishersByAuthor = async (req, res) => {
-    const author = await Author.findByPk(req.params.name);
-    if (!author) {
-        return res.status(404).json({error: `Author with name ${req.params.name} not found`});
-    }
-    const publishers = await Book.aggregate('publisher', 'DISTINCT', {
-        plain: false,
-        include: {
-            model: Author,
-            as: 'authors',
-            where: {name: req.params.name},
-            through: {
-                attributes: []
-            }
+class PublisherController {
+    async findPublishersByAuthor(req, res){
+        try {
+            const publishers = await publisherService.findPublishersByAuthor(req.params.name);
+            return res.json(publishers.map(p => p.DISTINCT));
+        } catch(e) {
+            return res.status(e.status || 500).send({
+                error: e.message,
+                message: e.status === 404 ? 'Author not found' : 'Failed to find publishers'
+            });
         }
-    })
-    return res.json(publishers.map(p => p.DISTINCT));
+    }
 }
+
+export default new PublisherController();
